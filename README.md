@@ -86,16 +86,12 @@ band-practice-scheduler/
 
 ## Run Locally
 
-1. Start MongoDB.
-   - With Docker: `docker compose up -d mongo`
-   - Or point the app at an existing MongoDB server.
-2. Copy the environment files.
-   - `backend/.env.example` to `backend/.env`
-   - `frontend/.env.example` to `frontend/.env` if you want to override the API URL
-3. Install dependencies from the repo root.
+1. Install dependencies from the repo root.
    - `npm install`
-4. Start both apps.
+2. Start both apps.
    - `npm run dev`
+
+By default, the backend uses an in-memory MongoDB instance in development if `MONGO_URI` is not set, so the app can boot without any external database service. If you want persistent data, set `backend/.env` with your own `MONGO_URI`.
 
 ## Useful Scripts
 
