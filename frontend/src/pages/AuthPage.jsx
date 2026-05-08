@@ -15,6 +15,7 @@ export const AuthPage = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   if (!loading && user) {
     return <Navigate to="/dashboard" replace />;
@@ -22,19 +23,55 @@ export const AuthPage = () => {
 
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
+    // Clear field error when user starts typing
+    if (fieldErrors[field]) {
+      setFieldErrors((current) => ({ ...current, [field]: '' }));
+    }
+  };
+
+  const validateForm = () => {
+    const errors = {};
+
+    if (!form.email.trim()) {
+      errors.email = 'Email is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      errors.email = 'Please enter a valid email address (example@domain.com).';
+    }
+
+    if (!form.password) {
+      errors.password = 'Password is required.';
+    } else if (form.password.length < 8) {
+      errors.password = 'Password must be at least 8 characters long.';
+    }
+
+    if (mode === 'register') {
+      if (!form.name.trim()) {
+        errors.name = 'Full name is required.';
+      }
+
+      if (form.password !== form.confirmPassword) {
+        errors.confirmPassword = 'Passwords do not match. Please check and try again.';
+      }
+    }
+
+    return errors;
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitting(true);
     setError('');
     setSuccess('');
 
-    try {
-      if (mode === 'register' && form.password !== form.confirmPassword) {
-        throw new Error('Passwords do not match.');
-      }
+    // Validate form
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
 
+    setSubmitting(true);
+
+    try {
       if (mode === 'login') {
         await login({ email: form.email, password: form.password });
         navigate('/dashboard');
@@ -107,13 +144,14 @@ export const AuthPage = () => {
             </Button>
           </div>
 
-          <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
             {mode === 'register' ? (
               <Input
                 label="Full name"
                 placeholder="Avery Stone"
                 value={form.name}
                 onChange={(event) => updateField('name', event.target.value)}
+                error={fieldErrors.name}
                 required
               />
             ) : null}
@@ -124,6 +162,7 @@ export const AuthPage = () => {
               placeholder="band@example.com"
               value={form.email}
               onChange={(event) => updateField('email', event.target.value)}
+              error={fieldErrors.email}
               required
             />
 
@@ -133,6 +172,7 @@ export const AuthPage = () => {
               placeholder="At least 8 characters"
               value={form.password}
               onChange={(event) => updateField('password', event.target.value)}
+              error={fieldErrors.password}
               required
             />
 
@@ -143,12 +183,13 @@ export const AuthPage = () => {
                 placeholder="Repeat your password"
                 value={form.confirmPassword}
                 onChange={(event) => updateField('confirmPassword', event.target.value)}
+                error={fieldErrors.confirmPassword}
                 required
               />
             ) : null}
 
-            {error ? <p className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">{error}</p> : null}
-            {success ? <p className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{success}</p> : null}
+            {error ? <p className="rounded-xl border border-rose-400/40 bg-gradient-to-r from-rose-500/15 to-rose-400/5 px-4 py-3 text-sm text-rose-200 backdrop-blur-sm">{error}</p> : null}
+            {success ? <p className="rounded-xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/15 to-emerald-400/5 px-4 py-3 text-sm text-emerald-200 backdrop-blur-sm">{success}</p> : null}
 
             <Button type="submit" variant="warm" isLoading={submitting} className="mt-2 w-full">
               {mode === 'login' ? 'Sign in to dashboard' : 'Create account'}
